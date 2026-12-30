@@ -14,7 +14,7 @@ It only reads: six GET requests, listed in [gateway.py](src/netmap/gateway.py).
 
 ## Set up
 
-1. Make an API key in UniFi. It is probably under UniFi Network > Settings > Control Plane > Integrations. The place has moved between versions.
+1. Make an API key in UniFi. Open Integrations in the left sidebar: the icon of a plug and socket, between the clipboard and the lightning bolt. Other versions of UniFi may have it elsewhere.
 2. Run `./netmap setup 10.0.0.1`, with your gateway's address. It asks for the key without showing it, tries it, and saves it in `~/.config/netmap/` for you only.
 3. Run `./netmap` and open http://127.0.0.1:8642/.
 
