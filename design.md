@@ -62,11 +62,11 @@ An item: `id` (MAC, lower case), `kind` (gateway, device, client), `name`, `icon
 
 ### layout.js
 
-`arrange(items)` gives positions, lines, boxes and size. No browser needed. The same items give the same result, in any order [16]. Every item is placed exactly once [8].
+`arrange(items, width)` gives positions, lines, boxes and size, no wider than `width` where that is possible. No browser needed. The same items give the same result, in any order [16]. Every item is placed exactly once [8].
 
 ### page.js
 
-Fetches `/map.json` every 60 seconds, draws, and keeps the choice, focus and scroll. Text goes in with `textContent` only [18]. If the map is unchanged, nothing is drawn.
+Fetches `/map.json` every 60 seconds, draws to the width of the window, and keeps the choice, focus and scroll. It draws again when the width changes. Text goes in with `textContent` only [18]. If the map is unchanged, nothing is drawn.
 
 ## State
 
@@ -87,5 +87,6 @@ Coordinates are pixels. A cell is 92 wide: an icon, up to three lines of name an
 5. **Feeding.** The first row hangs from a line straight down from the parent. Later rows, and radio after cable, hang from a line that leaves the parent's side and goes down left of everything in between.
 6. **Backbone.** If the gateway has exactly one device on cable, and that is a switch with devices of its own, that switch is the core. It hangs on the backbone in the middle of its own children, and everything else on the gateway goes to the gateway's right. Otherwise the gateway's cable children hang on the backbone, and only its radio clients go to the right.
 7. Below everything: the `not placed` box, then the legend.
+8. **Width.** Rows, boxes and the backbone break at a limit. The first limit is the width of the window. While the drawing is wider than the window, it is arranged again with a limit 10% smaller, down to one cell. What still does not fit scrolls sideways. Under 760 pixels the margins and the internet line are also shorter.
 
 No overlap follows from step 4 within a row, from the vertical order of rows, and from the parent's line being one of the rectangles.

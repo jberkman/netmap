@@ -1,6 +1,8 @@
 /* One-bit display: black, white and stipple only, in both themes */
 @font-face{font-family:VT323;src:url(vt323.woff2) format("woff2");font-display:block}
 :root{--k:#000;--w:#fff}
+/* Room for a scroll bar is always kept, so that its coming and going cannot change the map */
+html{scrollbar-gutter:stable}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color-scheme:light;color:var(--k);font:20px/1.15 VT323,"Courier New",monospace;padding:16px;
 background:var(--w) conic-gradient(#000 25%,#fff 0 50%,#000 0 75%,#fff 0) 0 0/4px 4px}
@@ -12,7 +14,11 @@ button{font:inherit;color:var(--k);background:var(--w);border:2px solid var(--k)
 button[aria-pressed=true]{background:var(--k);color:var(--w)}
 button:focus-visible,.n:focus-visible,.map:focus-visible{outline:3px dashed var(--k);outline-offset:2px}
 .low{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;margin-top:16px}
-@media(max-width:760px){.low{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+body{padding:4px}
+.low{grid-template-columns:minmax(0,1fr)}
+dl{grid-template-columns:6em minmax(0,1fr)}
+}
 dl{margin:0;padding:12px;display:grid;grid-template-columns:7em minmax(0,1fr);gap:5px 10px}
 dt::after{content:":"}
 dd{margin:0;overflow-wrap:anywhere}
@@ -20,17 +26,19 @@ pre{margin:0;padding:12px;font:inherit;white-space:pre-wrap;overflow-wrap:anywhe
 .cur{display:inline-block;width:.5em;height:1em;background:#000;vertical-align:-.15em}
 .map{overflow:auto;-webkit-overflow-scrolling:touch}
 svg{display:block;margin:0 auto}
-svg text{font:17px/1 VT323,"Courier New",monospace;fill:#000;text-anchor:middle}
+svg text{font:17px/1 VT323,"Courier New",monospace;fill:var(--k);text-anchor:middle}
 svg .l{text-anchor:start}
 svg .t{text-anchor:start;fill:#fff}
 svg .big{font-size:34px;fill:#fff}
 .n{cursor:pointer}
 .n .hit{fill:#fff}
-.n.sel .hit,.n:hover .hit{fill:#000}
+.n.sel .hit,.n:hover .hit{fill:var(--k)}
 .n.sel .name,.n:hover .name{fill:#fff}
-.dim{opacity:.16}
-.ln{stroke:#000;stroke-width:2;fill:none}
+/* Grey, not see-through: the lines end behind the icons */
+.dim{--k:#d7d7d7}
+.dim [fill^=url]{fill:#ebebeb}
+.ln{stroke:var(--k);stroke-width:2;fill:none}
 .ds{stroke-dasharray:6 5}
-.i{fill:#fff;stroke:#000;stroke-width:2}
-.s{stroke:#000;stroke-width:2}
-.f{fill:#000}
+.i{fill:#fff;stroke:var(--k);stroke-width:2}
+.s{stroke:var(--k);stroke-width:2}
+.f{fill:var(--k)}

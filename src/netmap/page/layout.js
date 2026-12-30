@@ -13,6 +13,8 @@ const GAP = 6;
 const ROW_GAP = 24;
 const SEGMENT_LIMIT = 900;
 const BACKBONE_LIMIT = 2000;
+// Below this width, the drawing also gives up its margins and the space beside the gateway.
+const NARROW = 760;
 const LONGEST = 12;
 const MOST_LINES = 3;
 
@@ -119,12 +121,13 @@ const edge = (block, side) => {
 };
 
 /** A framed grid of items that hangs from a line at 0, 0. */
-function boxBlock(items, title, label, dash) {
+function boxBlock(items, title, label, dash, limits) {
   const count = items.length;
   let columns = 1;
   if (count > 6) columns = Math.min(10, Math.max(4, Math.ceil(Math.sqrt(count))));
   else if (count > 4) columns = 3;
   else if (count > 1) columns = 2;
+  columns = Math.max(1, Math.min(columns, Math.floor((limits.segment - 8) / CELL)));
   const width = columns * CELL + 8;
   const height = Math.ceil(count / columns) * CELL_HEIGHT + 34;
   const block = emptyBlock();
@@ -179,11 +182,11 @@ function pack(blocks, limit) {
  * Hangs groups of blocks from an item whose icon is at 0, ICON_Y.
  * Below the item, the first row hangs from a line straight down. Beside it, none does.
  */
-function hang(target, groups, below, labelBottom) {
+function hang(target, groups, below, labelBottom, limits) {
   const rows = [];
   let y = below ? BUS_Y : ICON_Y;
   groups.forEach((group, index) => {
-    for (const row of pack(group.blocks, SEGMENT_LIMIT)) {
+    for (const row of pack(group.blocks, limits.segment)) {
       const middle = (row.heads[0] + row.heads.at(-1)) / 2;
       const straight = below && rows.length === 0;
       rows.push({ row, y, dash: group.dash, index, straight, shift: -middle });
@@ -194,7 +197,9 @@ function hang(target, groups, below, labelBottom) {
   const trunkStep = 10;
   const lefts = rows.map(({ row, shift }) => edge(row, 0) + shift);
   const farLeft = Math.min(...lefts, below ? -CELL / 2 : Infinity);
-  const extra = below ? 0 : CELL / 2 + 30 + trunkStep * groups.length - farLeft;
+  const extra = below
+    ? 0
+    : CELL / 2 + (limits.narrow ? 14 : 30) + trunkStep * groups.length - farLeft;
   const trunk = (index) => farLeft + extra - 12 - trunkStep * index;
   for (const { row, y: top, dash, index, straight, shift } of rows) {
     add(target, row, shift + extra, top);
@@ -235,8 +240,27 @@ function hang(target, groups, below, labelBottom) {
   });
 }
 
-/** Arranges the items. Every item gets exactly one place. */
-export function arrange(items) {
+/**
+ * Arranges the items for a window of some width. Every item gets exactly one place.
+ * Rows are made shorter until the drawing fits. If it never does, the narrowest one is used.
+ */
+export function arrange(items, width = BACKBONE_LIMIT) {
+  let narrowest = null;
+  for (let limit = Math.max(width, CELL); limit >= CELL; limit *= 0.9) {
+    const limits = {
+      segment: Math.min(limit, SEGMENT_LIMIT),
+      backbone: limit,
+      narrow: width < NARROW,
+    };
+    const drawing = arrangeWithin(items, limits);
+    if (drawing.width <= width) return drawing;
+    if (!narrowest || drawing.width < narrowest.width) narrowest = drawing;
+  }
+  return narrowest;
+}
+
+/** One attempt, with rows no longer than the limits where the items allow it. */
+function arrangeWithin(items, limits) {
   const children = new Map();
   for (const item of [...items].sort(compare)) {
     if (item.kind !== "gateway" && item.parent) {
@@ -270,7 +294,7 @@ export function arrange(items) {
       let title = `${parent.name} radio`;
       if (!dash)
         title = parent.kind === "client" ? `${parent.name} guests` : `port ${port ?? "not known"}`;
-      return boxBlock(unit, title, label, dash);
+      return boxBlock(unit, title, label, dash, limits);
     });
   }
 
@@ -296,7 +320,7 @@ export function arrange(items) {
     const labelBottom = addNode(block, item, 0, ICON_Y);
     const cable = below.filter((child) => !child.radio);
     const radio = below.filter((child) => child.radio);
-    hang(block, groupsFor(item, cable, radio), true, labelBottom);
+    hang(block, groupsFor(item, cable, radio), true, labelBottom, limits);
     return block;
   }
 
@@ -342,11 +366,12 @@ export function arrange(items) {
     }
     const top = emptyBlock();
     const labelBottom = addNode(top, gateway, 0, ICON_Y);
-    addNode(top, { id: "internet", name: "Internet", ip: "" }, -220, ICON_Y);
+    const cloudX = limits.narrow ? -CELL - 12 : -220;
+    addNode(top, { id: "internet", name: "Internet", ip: "" }, cloudX, ICON_Y);
     addLine(
       top,
       [
-        [-196, ICON_Y],
+        [cloudX + 24, ICON_Y],
         [-34, ICON_Y],
       ],
       false,
@@ -356,9 +381,10 @@ export function arrange(items) {
       groupsFor(gateway, core ? cable.filter((item) => item !== core) : [], radio),
       false,
       labelBottom,
+      limits,
     );
 
-    const rows = pack(hanging, BACKBONE_LIMIT);
+    const rows = pack(hanging, limits.backbone);
     if (rows.length === 0) {
       add(drawing, top, 0, 0);
       return;
@@ -377,13 +403,17 @@ export function arrange(items) {
       ],
       false,
     );
+    let firstEnd = gatewayX + 60;
     if (core) {
-      const words = [core.port == null ? "" : `port ${core.port}`, core.detail].filter(Boolean);
-      addText(drawing, gatewayX + 8, y - 12, words.join(", "));
+      const port = core.port == null ? "" : `port ${core.port}`;
+      const words = [port, core.detail].filter(Boolean).join(", ");
+      addText(drawing, gatewayX + 8, y - 12, words);
+      // The end of the bar is taller than the bar, so it has to stay clear of these words.
+      firstEnd = Math.max(firstEnd, gatewayX + 8 + [...words].length * CHARACTER + 8);
     }
     const firstY = y;
     rows.forEach((row, index) => {
-      const end = Math.max(row.heads.at(-1) + 60, index === 0 ? gatewayX + 60 : -Infinity);
+      const end = Math.max(row.heads.at(-1) + 60, index === 0 ? firstEnd : -Infinity);
       drawing.bars.push({ x: start, y: y - 5, width: end - start, height: 10 });
       drawing.bars.push({ x: end, y: y - 13, width: 10, height: 26 });
       drawing.bars.push({ x: start - 10, y: y - 13, width: 10, height: 26 });
@@ -398,7 +428,7 @@ export function arrange(items) {
 
   const lost = items.filter((item) => !reached.has(item.id)).sort(compare);
   if (lost.length > 0) {
-    const box = boxBlock(lost, "not placed", "", false);
+    const box = boxBlock(lost, "not placed", "", false, limits);
     // This box hangs from nothing.
     box.lines = [];
     const started = drawing.rects.length > 0;
@@ -416,6 +446,7 @@ export function arrange(items) {
   legend.forEach((text, i) => addText(drawing, legendX, legendY + 22 * i, text));
 
   const result = emptyBlock();
-  add(result, drawing, 30 - edge(drawing, 0), 10 - Math.min(0, edge(drawing, 1)));
-  return { ...result, width: edge(result, 2) + 30, height: edge(result, 3) + 20 };
+  const margin = limits.narrow ? 8 : 30;
+  add(result, drawing, margin - edge(drawing, 0), 10 - Math.min(0, edge(drawing, 1)));
+  return { ...result, width: edge(result, 2) + margin, height: edge(result, 3) + 20 };
 }

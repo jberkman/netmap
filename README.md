@@ -2,6 +2,14 @@
 
 A live map of a UniFi network, drawn like a monochrome 1980s workstation network monitor. A small Python program reads the UniFi gateway and serves one page. It needs Python 3.11 or later and nothing else.
 
+![Map of an invented arts centre: a gateway, seven switches, four access points and their clients](docs/arts-centre.png)
+
+The networks in these pictures are invented.
+
+| One VLAN | A small network | On a phone |
+|---|---|---|
+| ![The same map with every device outside one VLAN in grey](docs/vlan.png) | ![Map of a cottage with one switch](docs/cottage.png) | ![The first map on a phone, arranged in a narrow column](docs/phone.png) |
+
 It only reads: six GET requests, listed in [gateway.py](src/netmap/gateway.py).
 
 ## Set up
@@ -35,7 +43,7 @@ node --test tests/layout.test.mjs
 node --test tests/page.test.cjs
 ```
 
-The last needs Playwright. How it works is in [design.md](design.md).
+The last needs Playwright, and so does `node docs/pictures.cjs`, which makes the pictures above. How it works is in [design.md](design.md).
 
 ## License
 

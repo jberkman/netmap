@@ -38,8 +38,10 @@ const INTERNET = {
 
 const byId = (id) => document.getElementById(id);
 const map = byId("map");
+const frame = map.parentElement;
 const buttons = byId("vlans");
 let shown = "";
+let drawnWidth = 0;
 let items = new Map();
 let vlans = [];
 let chosenItem = null;
@@ -172,7 +174,9 @@ function drawNode({ id, x, y, lines }) {
 }
 
 function drawMap() {
-  const plan = arrange([...items.values()].filter((item) => item.kind !== "internet"));
+  drawnWidth = frame.clientWidth;
+  const inside = [...items.values()].filter((item) => item.kind !== "internet");
+  const plan = arrange(inside, drawnWidth);
   const focused = document.activeElement?.dataset?.id;
   map.setAttribute("viewBox", `0 0 ${plan.width} ${plan.height}`);
   map.setAttribute("width", plan.width);
@@ -265,6 +269,17 @@ async function refresh() {
   markChoices();
   showProperties();
 }
+
+// Waits until the window has stopped changing, because a large map takes a moment to arrange.
+let waiting = 0;
+new ResizeObserver(() => {
+  clearTimeout(waiting);
+  waiting = setTimeout(() => {
+    if (items.size === 0 || frame.clientWidth === drawnWidth) return;
+    drawMap();
+    markChoices();
+  }, 100);
+}).observe(frame);
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refresh();
