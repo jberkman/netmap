@@ -35,4 +35,8 @@ node --test tests/layout.test.mjs
 node --test tests/page.test.cjs
 ```
 
-The last needs Playwright. How it works is in [design.md](design.md). The font is VT323, under the [SIL Open Font License](src/netmap/page/vt323-LICENSE.txt).
+The last needs Playwright. How it works is in [design.md](design.md).
+
+## License
+
+[MIT](LICENSE), except the VT323 font, which is under the [SIL Open Font License](src/netmap/page/vt323-LICENSE.txt).

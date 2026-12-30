@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "netmap"
 version = "0.1.0"
 description = "A live map of a UniFi network, drawn like a 1980s workstation network monitor"
 requires-python = ">=3.11"
+license = "MIT AND OFL-1.1"
+license-files = ["LICENSE", "src/netmap/page/vt323-LICENSE.txt"]
 
 [project.scripts]
 netmap = "netmap.main:main"
