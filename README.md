@@ -2,7 +2,7 @@
 
 A live map of a UniFi network, drawn like a monochrome 1980s workstation network monitor. A small Python program reads the UniFi gateway and serves one page. It needs Python 3.11 or later and nothing else.
 
-[![Map of an invented arts centre: a gateway, seven switches, four access points and their clients](docs/arts-centre.png)](docs/arts-centre.png?raw=true)
+[![The top of a map of an invented arts centre: a gateway, a backbone, switches and an access point with its clients](docs/arts-centre.png)](docs/arts-centre.png?raw=true)
 
 The networks in these pictures are invented.
 
