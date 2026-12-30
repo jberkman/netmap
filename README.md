@@ -2,13 +2,13 @@
 
 A live map of a UniFi network, drawn like a monochrome 1980s workstation network monitor. A small Python program reads the UniFi gateway and serves one page. It needs Python 3.11 or later and nothing else.
 
-![Map of an invented arts centre: a gateway, seven switches, four access points and their clients](docs/arts-centre.png)
+[![Map of an invented arts centre: a gateway, seven switches, four access points and their clients](docs/arts-centre.png)](docs/arts-centre.png?raw=true)
 
 The networks in these pictures are invented.
 
 | One VLAN | A small network | On a phone |
 |---|---|---|
-| ![The same map with every device outside one VLAN in grey](docs/vlan.png) | ![Map of a cottage with one switch](docs/cottage.png) | ![The first map on a phone, arranged in a narrow column](docs/phone.png) |
+| [![The same map with every device outside one VLAN in grey](docs/vlan.png)](docs/vlan.png?raw=true) | [![Map of a cottage with one switch](docs/cottage.png)](docs/cottage.png?raw=true) | [![The first map on a phone, arranged in a narrow column](docs/phone.png)](docs/phone.png?raw=true) |
 
 It only reads: six GET requests, listed in [gateway.py](src/netmap/gateway.py).
 
