@@ -106,12 +106,24 @@ def radio_gateway():
     }
 
 
+def modems(count, provider):
+    """The cottage with some modems, the first of them offline."""
+    answers = cottage()
+    for i in range(count):
+        entry = invented.modem(20 + i, f"attached-modem-with-long-name-{i}", provider)
+        answers["devices"].append(entry | {"state": int(i > 0)})
+    return answers
+
+
 CASES = {
     "home": invented.home(),
     "edited": edited(),
     "chain": chain(),
     "cottage": cottage(),
+    "one modem": modems(1, ""),
+    "three modems": modems(3, "Paper Kite Cable"),
     "radio gateway": radio_gateway(),
+    "modem only": {"devices": [invented.modem(1, "alone")]},
     "empty": {},
     "gateway only": {"devices": invented.home()["devices"][:1]},
     "no gateway": {

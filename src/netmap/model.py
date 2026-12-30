@@ -213,6 +213,13 @@ def device_icon(entry: dict[str, Any], kind: str) -> str:
     return {"usw": "sw", "uap": "ap"}.get(text(entry, "type"), "box")
 
 
+def is_modem(entry: dict[str, Any]) -> bool:
+    """Whether it is a UniFi cable modem, which is on the internet's side of the gateway."""
+    return text(entry, "type") == "uci" or text(entry, "model").upper().startswith(
+        "UCI"
+    )
+
+
 def is_virtual(mac: str) -> bool:
     """Whether the address belongs to a virtual machine, as far as an address can tell."""
     return mac.startswith(VIRTUAL_MACS) or bool(int(mac[:2], 16) & 2)
@@ -234,34 +241,56 @@ def read_devices(answer: Any, networks: list[Network]) -> dict[str, Item]:
     items = {}
     for mac, entry in found.items():
         kind = "gateway" if mac == gateway else "device"
+        if kind == "device" and is_modem(entry):
+            kind = "modem"
         uplink = part(entry, "uplink")
         if mac_of(uplink, "uplink_mac", "ap_mac") is None:
             uplink = part(entry, "last_uplink")
         radio = text(uplink, "type") == "wireless"
         ip = text(entry, "ip")
         if kind == "gateway":
-            uplink, radio = {}, False
+            uplink, radio = part(entry, "uplink"), False
             own = [
                 network.address
                 for network in networks
                 if network.vlan == 1 and network.address
             ]
             ip = own[0] if own else ip
+        elif kind == "modem":
+            uplink, radio = {}, False
+        detail = "meshing" if radio else speed_name(number(uplink, "speed"))
+        model = text(entry, "model") or "UniFi device"
         items[mac] = Item(
             id=mac,
             kind=kind,
             name=text(entry, "name") or mac,
             icon=device_icon(entry, kind),
-            type=text(entry, "model") or "UniFi device",
+            type=f"{model} cable modem" if kind == "modem" else model,
             ip=ip,
             vlan=vlan_of_address(ip, networks),
             parent=mac_of(uplink, "uplink_mac", "ap_mac"),
             port=None if radio else number(uplink, "uplink_remote_port"),
             radio=radio,
-            detail="meshing" if radio else speed_name(number(uplink, "speed")),
+            detail=text(entry, "isp_name") if kind == "modem" else detail,
             up=number(entry, "state") == 1,
         )
+    put_gateway_behind_modem(items)
     return items
+
+
+def put_gateway_behind_modem(items: dict[str, Item]) -> None:
+    """Connects the gateway to its modem. Without one, the gateway hangs on nothing."""
+    modems = [item for item in items.values() if item.kind == "modem"]
+    for item in items.values():
+        if item.kind != "gateway":
+            continue
+        # UniFi may name something inside the home here, so only a modem is believed.
+        if item.parent not in {modem.id for modem in modems}:
+            if item.parent in items or not modems:
+                item.detail = ""
+            item.port = None
+            modems.sort(key=lambda modem: (not modem.up, modem.id))
+            item.parent = modems[0].id if modems else None
 
 
 def read_client(
@@ -303,7 +332,7 @@ def use_topology(items: dict[str, Item], answer: Any) -> None:
     for edge in entries(edges):
         child = items.get(mac_of(edge, "downlinkMac") or "")
         parent = mac_of(edge, "uplinkMac")
-        if child is None or child.kind == "gateway" or child.parent in items:
+        if child is None or child.kind in ("gateway", "modem") or child.parent in items:
             continue
         if parent in items and parent != child.id:
             child.parent = parent

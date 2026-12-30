@@ -41,10 +41,11 @@ Program: netmap | Language: Python, and JavaScript for the page
 |---|---|
 | `build(answers, icons, now)` | The map as plain data: `items`, `vlans`, `warnings`, `down`. Never fails because of one entry [6]: every field goes through a reader that gives a default for a wrong type. An entry without a MAC is left out and counted in a warning. The same MAC twice in the clients is shown once, and a client that is also a device is shown as the device [8]. |
 
-An item: `id` (MAC, lower case), `kind` (gateway, device, client), `name`, `icon`, `type`, `ip`, `vlan` (number or null), `parent` (MAC or null), `port` (number or null), `radio` (true or false), `speed`, `up`.
+An item: `id` (MAC, lower case), `kind` (gateway, modem, device, client), `name`, `icon`, `type`, `ip`, `vlan` (number or null), `parent` (MAC or null), `port` (number or null), `radio` (true or false), `speed`, `up`.
 
 - **Name:** name, else hostname, else MAC.
-- **Gateway:** the first device of type udm, ugw, uxg or ucg, by MAC order, online ones first. Its own uplink is the internet and is ignored. Its address is its own in the network without a VLAN number, because UniFi reports its internet address.
+- **Gateway:** the first device of type udm, ugw, uxg or ucg, by MAC order, online ones first. Its own uplink is believed only when it names a modem, because UniFi can name a switch inside the home there. Its address is its own in the network without a VLAN number, because UniFi reports its internet address.
+- **Modem:** a UniFi cable modem (type `uci`). UniFi gives it no uplink, so it has no parent, and the gateway's parent is the modem. Its provider's name goes on the cloud.
 - **Device's parent:** `uplink.uplink_mac`, or `last_uplink` when that is missing. Port from `uplink_remote_port`. Radio when the type is `wireless`. If there is none, the topology.
 - **Client's parent:** wired: `sw_mac` and `sw_port`. Wireless: `ap_mac`, with the band. If there is none, the topology, where the parent may be another client.
 - **Behind a device:** a client on a port that another UniFi device plugs into is put on that device, with no port.
@@ -86,7 +87,8 @@ Coordinates are pixels. A cell is 92 wide: an icon, up to three lines of name an
 4. **Packing a row.** Blocks go left to right. Each is put as far left as it can be with none of its rectangles overlapping earlier ones, and its head at least one cell right of the head before. So a wide box slides under narrow neighbours, as in the hand-drawn map. If the row becomes wider than its limit, a new row starts below everything in this one.
 5. **Feeding.** The first row hangs from a line straight down from the parent. Later rows, and radio after cable, hang from a line that leaves the parent's side and goes down left of everything in between.
 6. **Backbone.** If the gateway has exactly one device on cable, and that is a switch with devices of its own, that switch is the core. It hangs on the backbone in the middle of its own children, and everything else on the gateway goes to the gateway's right. Otherwise the gateway's cable children hang on the backbone, and only its radio clients go to the right.
-7. Below everything: the `not placed` box, then the legend.
-8. **Width.** Rows, boxes and the backbone break at a limit. The first limit is the width of the window. While the drawing is wider than the window, it is arranged again with a limit 10% smaller, down to one cell. What still does not fit scrolls sideways. Under 760 pixels the margins and the internet line are also shorter.
+7. **Internet.** The cloud is left of the gateway, with any modems between them. In a narrow window, and for a second modem, they go below each other.
+8. Below everything: the `not placed` box, then the legend.
+9. **Width.** Rows, boxes and the backbone break at a limit. The first limit is the width of the window. While the drawing is wider than the window, it is arranged again with a limit 10% smaller, down to one cell. What still does not fit scrolls sideways. Under 760 pixels the margins and the internet line are also shorter.
 
 No overlap follows from step 4 within a row, from the vertical order of rows, and from the parent's line being one of the rectangles.

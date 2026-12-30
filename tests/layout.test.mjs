@@ -24,8 +24,14 @@ function places(plan) {
 
 test("every item once, nothing overlaps, everything inside, any order", () => {
   const widths = [2000, 340, 1400, 700, 1000];
-  for (const [index, [name, { items }]] of Object.entries(cases).entries()) {
-    const width = widths[index % widths.length];
+  const tried = Object.entries(cases).flatMap(([name, { items }], index) =>
+    (name.startsWith("random") ? [widths[index % widths.length]] : widths).map((width) => [
+      `${name} at ${width}`,
+      items,
+      width,
+    ]),
+  );
+  for (const [name, items, width] of tried) {
     const plan = arrange(items, width);
     const ids = plan.nodes.map((node) => node.id).filter((id) => id !== "internet");
     assert.deepEqual(ids.toSorted(), items.map((item) => item.id).toSorted(), name);
@@ -102,6 +108,25 @@ test("what cannot be reached is in the box called not placed", () => {
     arrange(cases.home.items).boxes.some(({ title }) => title === "not placed"),
     false,
   );
+});
+
+test("modems are between the internet and the gateway", () => {
+  for (const name of ["home", "one modem", "three modems"]) {
+    for (const width of [340, 1400]) {
+      const { items } = cases[name];
+      const plan = arrange(items, width);
+      const place = (kind) =>
+        plan.nodes.filter(({ id }) => items.find((item) => item.id === id)?.kind === kind);
+      const [gateway] = place("gateway");
+      const cloud = plan.nodes.find(({ id }) => id === "internet");
+      for (const modem of place("modem")) {
+        assert.ok(modem.x < gateway.x && cloud.x <= modem.x, `${name} at ${width}`);
+      }
+      assert.ok(!plan.boxes.some(({ title }) => title === "not placed"));
+    }
+  }
+  const cloud = arrange(cases.home.items).nodes.find(({ id }) => id === "internet");
+  assert.deepEqual(cloud.lines, ["Paper Kite", "Cable"]);
 });
 
 test("labels", () => {

@@ -43,6 +43,12 @@ def device(
     return entry
 
 
+def modem(number, name, provider="Paper Kite Cable"):
+    """A UniFi cable modem. UniFi gives it no uplink."""
+    entry = device(number, name, "uci", "UCI", "")
+    return entry | {"isp_name": provider}
+
+
 def client(
     mac, name, vlan, host, parent, port=None, radio=None, ssid=None, dev_id=None
 ):
@@ -66,7 +72,7 @@ def client(
 
 
 def home():
-    """Fifteen devices and about fifty clients."""
+    """Sixteen devices and about fifty clients."""
     devices = [
         device(1, "lobby-gateway", "udm", "UDMPROSE", "203.0.113.9"),
         device(2, "lobby-core", "usw", "USL8A", "10.9.0.2", 1, 11, 10000),
@@ -83,7 +89,15 @@ def home():
         device(13, "lobby-power", "uap", "UP6", "10.9.0.13", 7, radio=True),
         device(14, "lobby-battery", "uap", "UP6", "10.9.0.14", 7, radio=True),
         device(15, "tower-battery", "uap", "UP6", "10.9.0.15", 10, radio=True, state=0),
+        modem(16, "lobby-modem"),
     ]
+    # The gateway may name its modem, and gives the speed of the cable to it.
+    devices[0]["uplink"] = {
+        "uplink_mac": devices[-1]["mac"],
+        "uplink_remote_port": 1,
+        "speed": 2500,
+        "type": "wire",
+    }
     clients = [
         client("00:bb:00:00:00:01", "Gate Doorbell", 48, 61, 1, 4),
         client("00:bb:00:00:00:02", "lounge-television", 12, 62, 3, 2),

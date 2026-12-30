@@ -32,7 +32,7 @@ last_uplink_remote_port is_guest essid"""
 # UniFi's answers also hold passwords and keys. Only these fields may reach a saved file.
 SAVED_FIELDS = {
     "devices": """mac name model type ip state version uplink last_uplink shortname
-model_in_lts adopted""",
+model_in_lts adopted isp_name""",
     "clients": CLIENT_FIELDS,
     "known": CLIENT_FIELDS,
     "networks": "_id name purpose vlan vlan_enabled ip_subnet enabled",

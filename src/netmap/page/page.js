@@ -1,6 +1,6 @@
 // Fetches the map every minute, draws it, and keeps what the person chose.
 
-import { arrange, CHARACTER, LABEL_TOP, labelWidth, LINE } from "./layout.js";
+import { arrange, CHARACTER, internetName, LABEL_TOP, labelWidth, LINE } from "./layout.js";
 
 const REFRESH = 60000;
 const SVG = "http://www.w3.org/2000/svg";
@@ -78,7 +78,12 @@ function vlanName(id) {
 
 function connection(item) {
   if (item.kind === "internet") return "nothing upstream";
-  if (item.kind === "gateway") return "Internet";
+  if (item.kind === "modem") return items.get(INTERNET.id).name;
+  if (item.kind === "gateway") {
+    const modems = [...items.values()].filter(({ kind }) => kind === "modem");
+    if (modems.length === 0) return "Internet";
+    if (modems.length > 1) return modems.map(({ name }) => name).join(" and ");
+  }
   const parent = items.get(item.parent);
   if (!parent) return "not known";
   const place = item.port === null ? parent.name : `${parent.name} port ${item.port}`;
@@ -259,7 +264,7 @@ async function refresh() {
   if (!latest.map || content === shown) return;
   shown = content;
   items = new Map(latest.map.items.map((item) => [item.id, item]));
-  if (items.size > 0) items.set(INTERNET.id, INTERNET);
+  if (items.size > 0) items.set(INTERNET.id, { ...INTERNET, name: internetName(latest.map.items) });
   vlans = latest.map.vlans;
   if (!vlans.some((vlan) => vlan.id === chosenVlan)) chosenVlan = null;
   if (!items.has(chosenItem))

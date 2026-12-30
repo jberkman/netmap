@@ -13,6 +13,8 @@ const GAP = 6;
 const ROW_GAP = 24;
 const SEGMENT_LIMIT = 900;
 const BACKBONE_LIMIT = 2000;
+// From the middle of a modem to the lines beside it, clear of the widest label.
+const TRUNK = 52;
 // Below this width, the drawing also gives up its margins and the space beside the gateway.
 const NARROW = 760;
 const LONGEST = 12;
@@ -240,6 +242,12 @@ function hang(target, groups, below, labelBottom, limits) {
   });
 }
 
+/** What the cloud is called: the provider, if there is one modem and it knows. */
+export function internetName(items) {
+  const modems = items.filter((item) => item.kind === "modem");
+  return (modems.length === 1 && modems[0].detail) || "Internet";
+}
+
 /**
  * Arranges the items for a window of some width. Every item gets exactly one place.
  * Rows are made shorter until the drawing fits. If it never does, the narrowest one is used.
@@ -326,6 +334,7 @@ function arrangeWithin(items, limits) {
 
   const drawing = emptyBlock();
   const gateway = items.find((item) => item.kind === "gateway");
+  const modems = items.filter((item) => item.kind === "modem").sort(compare);
   const reached = new Set();
   if (gateway) {
     const waiting = [gateway];
@@ -334,6 +343,7 @@ function arrangeWithin(items, limits) {
       reached.add(item.id);
       waiting.push(...childrenOf(item));
     }
+    for (const modem of modems) reached.add(modem.id);
     placeGateway();
   }
 
@@ -366,16 +376,7 @@ function arrangeWithin(items, limits) {
     }
     const top = emptyBlock();
     const labelBottom = addNode(top, gateway, 0, ICON_Y);
-    const cloudX = limits.narrow ? -CELL - 12 : -220;
-    addNode(top, { id: "internet", name: "Internet", ip: "" }, cloudX, ICON_Y);
-    addLine(
-      top,
-      [
-        [cloudX + 24, ICON_Y],
-        [-34, ICON_Y],
-      ],
-      false,
-    );
+    placeInternet(top);
     hang(
       top,
       groupsFor(gateway, core ? cable.filter((item) => item !== core) : [], radio),
@@ -423,6 +424,69 @@ function arrangeWithin(items, limits) {
         drawing.bars.push({ x: start - 10, y: firstY, width: 10, height: y - firstY });
       }
       y += edge(row, 3) + ROW_GAP + 13;
+    });
+  }
+
+  // The internet to the left of the gateway, with any modems between them.
+  function placeInternet(top) {
+    const near = limits.narrow ? -CELL - 12 : -220;
+    const cloudX = modems.length > 0 && !limits.narrow ? 2 * near : near;
+    const cloud = { id: "internet", name: internetName(items), ip: "" };
+    let bottom = addNode(top, cloud, cloudX, ICON_Y);
+    if (modems.length === 0) {
+      addLine(
+        top,
+        [
+          [cloudX + 24, ICON_Y],
+          [-34, ICON_Y],
+        ],
+        false,
+      );
+    }
+    modems.forEach((modem, index) => {
+      // In a narrow window, the modems go below the cloud. Further ones always go below the first.
+      const y = index === 0 && !limits.narrow ? ICON_Y : bottom + 30;
+      if (y === ICON_Y) {
+        addLine(
+          top,
+          [
+            [cloudX + 24, y],
+            [near - 20, y],
+          ],
+          false,
+        );
+      } else if (index === 0) {
+        addLine(
+          top,
+          [
+            [near, bottom],
+            [near, y - 7],
+          ],
+          false,
+        );
+      } else {
+        const side = limits.narrow ? -24 : 24;
+        const x = near - TRUNK;
+        addLine(
+          top,
+          [
+            [cloudX + side, ICON_Y],
+            [x, ICON_Y],
+            [x, y],
+            [near - 20, y],
+          ],
+          false,
+        );
+      }
+      bottom = addNode(top, modem, near, y);
+      const x = near + TRUNK;
+      const points = [
+        [near + 20, y],
+        [x, y],
+        [x, ICON_Y],
+        [-34, ICON_Y],
+      ];
+      addLine(top, y === ICON_Y ? [points[0], points[3]] : points, false);
     });
   }
 

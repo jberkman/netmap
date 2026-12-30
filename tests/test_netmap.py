@@ -33,8 +33,8 @@ def build(answers, icons=None):
 class Model(unittest.TestCase):
     def test_home(self):
         found, items = build(invented.home())
-        self.assertEqual(len(found["items"]), 15 + 40)
-        self.assertEqual(len({item["id"] for item in found["items"]}), 55)
+        self.assertEqual(len(found["items"]), 16 + 40)
+        self.assertEqual(len({item["id"] for item in found["items"]}), 56)
         names = {item["id"]: item["name"] for item in found["items"]}
         for name, parent, port, vlan in (
             ("lobby-core", "lobby-gateway", 11, 1),
@@ -57,7 +57,7 @@ class Model(unittest.TestCase):
         self.assertEqual(items["lobby-gateway"]["ip"], "10.9.0.1")
         self.assertEqual(
             (items["lobby-gateway"]["kind"], items["lobby-gateway"]["parent"]),
-            ("gateway", None),
+            ("gateway", items["lobby-modem"]["id"]),
         )
         self.assertTrue(items["boathouse-ap"]["radio"])
         self.assertEqual(items["lobby-core"]["detail"], "10 GbE")
@@ -75,6 +75,35 @@ class Model(unittest.TestCase):
             [(d["name"], d["ip"], d["network"]) for d in found["down"]],
             [("old-laptop", "10.9.12.200", "House")],
         )
+
+    def test_modem_is_between_the_internet_and_the_gateway(self):
+        answers = invented.home()
+        _, items = build(answers)
+        gate, box = items["lobby-gateway"], items["lobby-modem"]
+        self.assertEqual(
+            (gate["parent"], gate["port"], gate["detail"]), (box["id"], 1, "2.5 GbE")
+        )
+        self.assertEqual(
+            (box["kind"], box["parent"], box["type"], box["detail"]),
+            ("modem", None, "UCI cable modem", "Paper Kite Cable"),
+        )
+        # UniFi may put the modem below the gateway, or name a switch as the gateway's uplink.
+        core = items["lobby-core"]["id"]
+        answers["devices"][-1]["uplink"] = {"uplink_mac": gate["id"]}
+        answers["devices"][0]["uplink"]["uplink_mac"] = core
+        answers["topology"] = {
+            "edges": [{"uplinkMac": gate["id"], "downlinkMac": box["id"]}]
+        }
+        _, items = build(answers)
+        gate = items["lobby-gateway"]
+        self.assertEqual(
+            (gate["parent"], gate["port"], gate["detail"]), (box["id"], None, "")
+        )
+        self.assertIsNone(items["lobby-modem"]["parent"])
+        # Without a modem, the gateway is on the internet itself.
+        del answers["devices"][-1]
+        _, items = build(answers)
+        self.assertIsNone(items["lobby-gateway"]["parent"])
 
     def test_icons(self):
         _, items = build(invented.home(), {"00:bb:00:00:00:03": "spk"})
@@ -122,7 +151,7 @@ class Model(unittest.TestCase):
         _, items = build(answers)
         self.assertEqual(items["vm"]["parent"], "00:bb:00:00:00:04")
         self.assertEqual(items["stage-amplifier"]["parent"], "00:aa:00:00:00:06")
-        self.assertIsNone(items["lobby-gateway"]["parent"])
+        self.assertEqual(items["lobby-gateway"]["parent"], items["lobby-modem"]["id"])
 
     def test_client_on_the_port_of_a_device_is_behind_it(self):
         answers = invented.home()
@@ -216,7 +245,7 @@ class Model(unittest.TestCase):
         answers = invented.home()
         answers["clients"].append(answers["clients"][0] | {"mac": "00-BB-00-00-00-01"})
         answers["clients"].append({"mac": "00:aa:00:00:00:02", "name": "also a device"})
-        self.assertEqual(len(build(answers)[0]["items"]), 55)
+        self.assertEqual(len(build(answers)[0]["items"]), 56)
         answers["clients"].append(
             invented.client("00:bb:00:00:09:09", "copy", 12, 23, 4, 5)
         )
@@ -336,7 +365,7 @@ class WithGateway(InFolder):
     def test_only_the_six_reads(self):
         reader = self.reader()
         found = reader.map()
-        self.assertEqual(len(found["map"]["items"]), 55)
+        self.assertEqual(len(found["map"]["items"]), 56)
         self.assertIsNone(found["problem"])
         self.assertEqual(
             sorted(self.stand_in.requests), sorted(("GET", path, KEY) for path in PATHS)
@@ -391,7 +420,7 @@ class WithGateway(InFolder):
         self.stand_in.broken = {"topology": (404, b""), "fingerprints": (200, b"no")}
         found = self.reader().map()
         self.assertIsNone(found["problem"])
-        self.assertEqual(len(found["map"]["items"]), 55)
+        self.assertEqual(len(found["map"]["items"]), 56)
 
     def test_wrong_key_slow_and_gone(self):
         self.assertIn("refused the API key", self.reader(key="wrong").map()["problem"])

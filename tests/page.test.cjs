@@ -225,14 +225,14 @@ test("problems keep the last map and say so", async () => {
   );
   answer = shown("home");
   await minute(page);
-  assert.equal(await page.locator(".n").count(), 56);
+  assert.equal(await page.locator(".n").count(), 57);
   answer = { ...shown("home"), problem: "the gateway answered 500" };
   await minute(page);
   assert.match(await page.locator("#console").textContent(), /answered 500\nThis map is from/);
   answer = null;
   await minute(page);
   assert.match(await page.locator("#console").textContent(), /netmap itself does not answer/);
-  assert.equal(await page.locator(".n").count(), 56);
+  assert.equal(await page.locator(".n").count(), 57);
   answer = shown("home");
   await minute(page);
   assert.doesNotMatch(await page.locator("#console").textContent(), /Problem/);
