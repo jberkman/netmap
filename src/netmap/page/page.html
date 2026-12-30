@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>netmap</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="page.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<main>
+<section class="win">
+<h1 id="title">netmap</h1>
+<div class="pan" id="vlans" role="group" aria-label="Show one VLAN"></div>
+<div class="map" tabindex="0" role="region" aria-label="Network map, scrolls sideways">
+<svg id="map" role="group" aria-label="Network map"></svg>
+</div>
+</section>
+<div class="low">
+<section class="win"><h2>properties</h2><dl id="properties" aria-live="polite"></dl></section>
+<section class="win"><h2>console</h2><pre id="console">Reading the network...</pre></section>
+</div>
+</main>
+</body>
+</html>

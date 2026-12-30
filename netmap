@@ -1,0 +1,10 @@
+#!/bin/sh
+# Starts netmap from this folder, with the newest Python there is.
+here=$(cd "$(dirname "$0")" && pwd)
+for python in python3.14 python3.13 python3.12 python3.11 python3; do
+  if command -v "$python" >/dev/null 2>&1; then
+    PYTHONPATH="$here/src" exec "$python" -m netmap "$@"
+  fi
+done
+echo "netmap: Python 3.11 or later is needed" >&2
+exit 1
